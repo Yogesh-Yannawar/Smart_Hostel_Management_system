@@ -1,0 +1,166 @@
+{% extends 'hostel/base.html' %}
+{% block title_suffix %} - {{ title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">{% if student %}✏️{% else %}➕{% endif %} {{ title }}</h1>
+  <a href="{% url 'student_list' %}" class="btn-ghost">← Back</a>
+</div>
+
+<form method="post" enctype="multipart/form-data">
+{% csrf_token %}
+
+<div class="form-section">
+  <div class="form-section-title">📸 Student Photo</div>
+  {% if student and student.photo %}
+  <div class="mb-3"><img src="{{ student.photo.url }}" alt="" style="width:88px;height:88px;border-radius:50%;object-fit:cover;border:2px solid var(--border)"/></div>
+  {% endif %}
+  <div class="mb-3">{{ form.photo.label_tag }} {{ form.photo }}</div>
+</div>
+
+<div class="form-section">
+  <div class="form-section-title">👤 Personal Information</div>
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label fw-bold">Full Name *</label>{{ form.name }}</div>
+    <div class="col-md-6"><label class="form-label fw-bold">Aadhaar Number * (12 digits)</label>{{ form.aadhar }}</div>
+    <div class="col-md-4"><label class="form-label fw-bold">Gender</label>{{ form.gender }}</div>
+    <div class="col-md-4"><label class="form-label fw-bold">Category</label>{{ form.category }}</div>
+    <div class="col-md-4"><label class="form-label fw-bold">Biometric ID</label>{{ form.biometric_id }}</div>
+    <div class="col-md-6"><label class="form-label fw-bold">Mobile Number</label>{{ form.phone }}</div>
+    <div class="col-md-6"><label class="form-label fw-bold">Email</label>{{ form.email }}</div>
+  </div>
+</div>
+
+<div class="form-section">
+  <div class="form-section-title">👨‍👩‍👦 Guardian Information</div>
+  <div class="row g-3">
+    <div class="col-md-4"><label class="form-label fw-bold">Father's Name</label>{{ form.father_name }}</div>
+    <div class="col-md-4"><label class="form-label fw-bold">Mother's Name</label>{{ form.mother_name }}</div>
+    <div class="col-md-4"><label class="form-label fw-bold">Guardian Mobile</label>{{ form.guardian_phone }}</div>
+  </div>
+</div>
+
+<div class="form-section">
+  <div class="form-section-title">🎓 Academic Information</div>
+  <div class="row g-3">
+    <div class="col-md-4"><label class="form-label fw-bold">Education Level</label>{{ form.level }}</div>
+    <div class="col-md-8"><label class="form-label fw-bold">School / Department</label>{{ form.school }}</div>
+    <div class="col-md-6"><label class="form-label fw-bold">Course * <small style="font-weight:400;color:#888">(select from list or type manually)</small></label>
+      {{ form.course }}
+      <datalist id="course-datalist">
+        {% for val, label in course_choices %}<option value="{{ val }}">{% endfor %}
+      </datalist>
+    </div>
+    <div class="col-md-6"><label class="form-label fw-bold">Year of Study *</label>{{ form.year }}</div>
+    <div class="col-md-3"><label class="form-label fw-bold">10th Marks (%)</label>{{ form.marks_10 }}</div>
+    <div class="col-md-3"><label class="form-label fw-bold">12th Marks (%)</label>{{ form.marks_12 }}</div>
+    <div class="col-md-3"><label class="form-label fw-bold">UG Marks (%) – if applicable</label>{{ form.marks_ug }}</div>
+    <div class="col-md-3"><label class="form-label fw-bold">PG Marks (%) – if applicable</label>{{ form.marks_pg }}</div>
+  </div>
+</div>
+
+<div class="form-section">
+  <div class="form-section-title">🏠 Hostel & Room Information</div>
+  <div class="row g-3">
+    <div class="col-md-4"><label class="form-label fw-bold">Hostel</label>{{ form.hostel }}</div>
+    <div class="col-md-4">
+      <label class="form-label fw-bold">Room Number <small style="font-weight:400;color:#888">(auto-filtered by hostel)</small></label>
+      <input type="text" name="room" id="id_room" list="room-datalist"
+             value="{{ form.room.value|default:'' }}"
+             class="form-control" placeholder="Select hostel first, then pick room" autocomplete="off"/>
+      <datalist id="room-datalist"></datalist>
+      <div id="room-hint" style="font-size:11px;color:#888;margin-top:4px;"></div>
+    </div>
+    <div class="col-md-4"><label class="form-label fw-bold">Admission Date</label>{{ form.admission_date }}</div>
+    <div class="col-md-4">
+      <label class="form-label fw-bold">📅 Academic Year</label>
+      {{ form.academic_year }}
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;">Select the year of admission (e.g. 2025-2026)</div>
+    </div>
+    <div class="col-md-4"><label class="form-label fw-bold">District / City</label>{{ form.district }}</div>
+    <div class="col-md-4"><label class="form-label fw-bold">Fee Status</label>{{ form.fees }}</div>
+    <div class="col-md-2"><label class="form-label fw-bold">Amount Paid (₹)</label>{{ form.fee_amount }}</div>
+    <div class="col-md-2"><label class="form-label fw-bold">Fee Paid Date</label>{{ form.fee_paid_date }}</div>
+    <div class="col-md-4"><label class="form-label fw-bold">Receipt Number</label>{{ form.receipt_number }}</div>
+    <div class="col-12"><label class="form-label fw-bold">Full Address</label>{{ form.address }}</div>
+  </div>
+</div>
+
+<div class="form-section">
+  <div class="form-section-title">📝 Remarks</div>
+  {{ form.remarks }}
+</div>
+
+{% if form.errors %}
+<div class="alert-srtmu alert-error-srtmu">
+  ❌ Please fix the following errors:
+  {% for field, errors in form.errors.items %}
+    {% for error in errors %}<div>• {{ field }}: {{ error }}</div>{% endfor %}
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="d-flex justify-content-end gap-2">
+  <a href="{% url 'student_list' %}" class="btn-ghost">Cancel</a>
+  <button type="submit" class="btn-navy">💾 Save Student</button>
+</div>
+</form>
+
+<script>
+// Room ranges per hostel — must match views.py gen_rooms exactly
+var HOSTEL_ROOMS = {
+  'Boys Hostel 1': {
+    g: {start:1, end:60, pad:2},
+    f: {start:1, end:60, pad:3}
+  },
+  'Boys Hostel 2': {
+    g: {start:61, end:90, pad:2},
+    f: {start:61, end:90, pad:3}
+  },
+  'Boys Hostel 3': {
+    g: {start:1, end:14, pad:2},
+    f: {start:101, end:119, pad:3}
+  },
+  'Boys Hostel 4': {
+    g: {start:1, end:12, pad:2},
+    f: {start:1, end:12, pad:3}
+  }
+};
+
+function pad(n, len) { return String(n).padStart(len, '0'); }
+
+function updateRoomList(hostel) {
+  var dl = document.getElementById('room-datalist');
+  var hint = document.getElementById('room-hint');
+  dl.innerHTML = '';
+  if (!hostel || !HOSTEL_ROOMS[hostel]) {
+    hint.textContent = 'Please select a hostel first.';
+    return;
+  }
+  var cfg = HOSTEL_ROOMS[hostel];
+  var rooms = [];
+  for (var i = cfg.g.start; i <= cfg.g.end; i++) rooms.push('G-' + pad(i, cfg.g.pad));
+  for (var i = cfg.f.start; i <= cfg.f.end; i++) rooms.push('F-' + pad(i, cfg.f.pad));
+  rooms.forEach(function(r) {
+    var opt = document.createElement('option');
+    opt.value = r;
+    dl.appendChild(opt);
+  });
+  hint.textContent = hostel + ': Ground floor G-' + pad(cfg.g.start, cfg.g.pad) + ' to G-' + pad(cfg.g.end, cfg.g.pad) +
+    ' | First floor F-' + pad(cfg.f.start, cfg.f.pad) + ' to F-' + pad(cfg.f.end, cfg.f.pad);
+  // Clear the room field if it no longer belongs to the newly selected hostel
+  var roomVal = document.getElementById('id_room').value;
+  if (roomVal && rooms.indexOf(roomVal) === -1) {
+    document.getElementById('id_room').value = '';
+  }
+}
+
+// Init on page load
+var hostelSel = document.getElementById('id_hostel');
+if (hostelSel) {
+  updateRoomList(hostelSel.value);
+  hostelSel.addEventListener('change', function() {
+    updateRoomList(this.value);
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,232 @@
+{% extends 'hostel/base.html' %}
+{% block title_suffix %} - Room Grid{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">🏠 Room Grid</h1>
+</div>
+
+{% if unmatched_students %}
+<div style="background:#fff7ed;border:2px solid #f97316;border-radius:12px;padding:16px 20px;margin-bottom:18px;">
+  <div style="font-weight:900;color:#c2410c;font-size:14px;margin-bottom:10px;">
+    ⚠️ {{ unmatched_students|length }} student(s) have room codes that don't match their hostel's grid — they appear missing from the grid below. Please edit each student and correct their room number.
+  </div>
+  <table style="width:100%;font-size:13px;border-collapse:collapse;">
+    <thead><tr style="text-align:left;color:#9a3412;font-weight:800;">
+      <th style="padding:4px 10px;">Student</th>
+      <th style="padding:4px 10px;">Hostel</th>
+      <th style="padding:4px 10px;">Stored Room (invalid)</th>
+      <th style="padding:4px 10px;">Action</th>
+    </tr></thead>
+    <tbody>
+    {% for s in unmatched_students %}
+    <tr style="border-top:1px solid #fed7aa;">
+      <td style="padding:6px 10px;font-weight:700;">{{ s.name }}</td>
+      <td style="padding:6px 10px;">{{ s.hostel }}</td>
+      <td style="padding:6px 10px;color:#dc2626;font-family:monospace;">{{ s.stored_room }}</td>
+      <td style="padding:6px 10px;"><a href="/students/{{ s.pk }}/edit/" style="color:#1a3a6e;font-weight:800;text-decoration:underline;">✏️ Fix Room</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<!-- Tabs -->
+<div class="d-flex gap-2 mb-3 flex-wrap" id="hostelTabs">
+  {% for h in hostels_data %}
+  <button onclick="showHostel({{ forloop.counter0 }})" id="tab-{{ forloop.counter0 }}"
+    style="padding:10px 20px;border-radius:10px;border:2px solid {{ h.color }};font-weight:800;font-size:13px;cursor:pointer;transition:all .15s;background:{% if forloop.first %}{{ h.color }}{% else %}#fff{% endif %};color:{% if forloop.first %}#fff{% else %}{{ h.color }}{% endif %};">
+    {{ h.name }}
+  </button>
+  {% endfor %}
+</div>
+
+{% for h in hostels_data %}
+<div id="hostel-{{ forloop.counter0 }}" class="hostel-panel" {% if not forloop.first %}style="display:none"{% endif %}>
+  <!-- Stats -->
+  <div class="row g-3 mb-3">
+    <div class="col-3"><div class="stat-card" style="border-top:3px solid {{ h.color }}"><div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase">Total Rooms</div><div style="font-size:24px;font-weight:900;color:{{ h.color }}">🏠 {{ h.total }}</div></div></div>
+    <div class="col-3"><div class="stat-card" style="border-top:3px solid #ef4444"><div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase">Occupied</div><div style="font-size:24px;font-weight:900;color:#ef4444">🔴 {{ h.occupied }}</div></div></div>
+    <div class="col-3"><div class="stat-card" style="border-top:3px solid #22c55e"><div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase">Empty</div><div style="font-size:24px;font-weight:900;color:#22c55e">🟢 {{ h.empty }}</div></div></div>
+    <div class="col-3"><div class="stat-card" style="border-top:3px solid var(--navy)"><div style="font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase">Students</div><div style="font-size:24px;font-weight:900;color:var(--navy)">👤 {{ h.occupied }}</div></div></div>
+  </div>
+
+  <!-- Legend -->
+  <div class="card-srtmu" style="padding:10px 16px;margin-bottom:12px;display:flex;gap:16px;align-items:center;font-size:12px;">
+    <span class="d-flex align-items-center gap-2"><div style="width:16px;height:16px;border-radius:4px;background:{{ h.color }}22;border:2px solid {{ h.color }}"></div> Occupied</span>
+    <span class="d-flex align-items-center gap-2"><div style="width:16px;height:16px;border-radius:4px;background:#fff;border:2px solid var(--border)"></div> Empty</span>
+    <span style="color:var(--muted)">Click room for details</span>
+  </div>
+
+  {% if h.g_rooms %}
+  <div class="card-srtmu mb-3">
+    <h3 style="font-size:14px;font-weight:900;color:var(--navy);margin-bottom:14px;">🏢 Ground Floor ({{ h.g_rooms|length }} rooms)</h3>
+    <div class="d-flex flex-wrap gap-2">
+      {% for r in h.g_rooms %}
+      <div onclick="showRoomModal('{{ r.room|escapejs }}', {{ r.students|length }}, '{{ h.name|escapejs }}')"
+        style="padding:8px 6px;border-radius:8px;border:2px solid {% if r.occupied %}{{ h.color }}{% else %}var(--border){% endif %};background:{% if r.occupied %}{{ h.color }}18{% else %}#fff{% endif %};cursor:pointer;text-align:center;transition:all .15s;min-width:64px;"
+        onmouseover="this.style.transform='scale(1.06)'" onmouseout="this.style.transform='none'">
+        <div style="font-size:10px;font-weight:800;color:{% if r.occupied %}{{ h.color }}{% else %}var(--muted){% endif %}">{{ r.room }}</div>
+        {% if r.occupied %}<div style="font-size:10px;color:{{ h.color }};font-weight:700;margin-top:2px;">👤 {{ r.students|length }}</div>
+        {% else %}<div style="font-size:10px;color:#ccc;margin-top:2px;">Empty</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if h.f_rooms %}
+  <div class="card-srtmu">
+    <h3 style="font-size:14px;font-weight:900;color:var(--navy);margin-bottom:14px;">🏢 First Floor ({{ h.f_rooms|length }} rooms)</h3>
+    <div class="d-flex flex-wrap gap-2">
+      {% for r in h.f_rooms %}
+      <div onclick="showRoomModal('{{ r.room|escapejs }}', {{ r.students|length }}, '{{ h.name|escapejs }}')"
+        style="padding:8px 6px;border-radius:8px;border:2px solid {% if r.occupied %}{{ h.color }}{% else %}var(--border){% endif %};background:{% if r.occupied %}{{ h.color }}18{% else %}#fff{% endif %};cursor:pointer;text-align:center;transition:all .15s;min-width:64px;"
+        onmouseover="this.style.transform='scale(1.06)'" onmouseout="this.style.transform='none'">
+        <div style="font-size:10px;font-weight:800;color:{% if r.occupied %}{{ h.color }}{% else %}var(--muted){% endif %}">{{ r.room }}</div>
+        {% if r.occupied %}<div style="font-size:10px;color:{{ h.color }};font-weight:700;margin-top:2px;">👤 {{ r.students|length }}</div>
+        {% else %}<div style="font-size:10px;color:#ccc;margin-top:2px;">Empty</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endfor %}
+
+<!-- Room Detail Modal -->
+<div id="roomModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:16px;padding:28px;width:100%;max-width:540px;animation:fadeUp .2s ease;box-shadow:0 32px 80px rgba(0,0,0,.3);">
+    <div class="d-flex justify-content-between mb-3">
+      <div><h2 id="modalRoomTitle" style="font-size:18px;font-weight:900;color:var(--navy)"></h2>
+      <div id="modalHostelName" style="font-size:12px;color:var(--muted)"></div></div>
+      <button onclick="document.getElementById('roomModal').style.display='none'" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted)">✕</button>
+    </div>
+    <div id="modalContent"></div>
+    <!-- Assign student section (shown only for vacant rooms) -->
+    <div id="assignSection" style="display:none;margin-top:16px;border-top:1px solid var(--border);padding-top:16px;">
+      <div style="font-weight:900;font-size:13px;color:var(--navy);margin-bottom:10px;">➕ Assign Student to this Room</div>
+      <div class="d-flex gap-2">
+        <select id="assignStudentSelect" class="form-select" style="flex:1;">
+          <option value="">— Select student —</option>
+        </select>
+        <button onclick="doAssign()" class="btn-navy" style="white-space:nowrap;">✅ Assign</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px;">Only students without a room in this hostel are shown.</div>
+    </div>
+  </div>
+</div>
+
+<!-- All room data for JS -->
+<script>
+var HOSTEL_DATA = {{ hostels_json|safe }};
+var ASSIGN_URL = "{% url 'room_assign' %}";
+var STUDENTS_URL = "{% url 'room_students_json' %}";
+var CSRF = "{{ csrf_token }}";
+var _currentRoom = '', _currentHostel = '';
+
+function showHostel(idx) {
+  document.querySelectorAll('.hostel-panel').forEach((p,i)=>p.style.display=i===idx?'block':'none');
+  var tabs = document.querySelectorAll('#hostelTabs button');
+  var colors = {{ hostel_colors|safe }};
+  tabs.forEach((t,i)=>{
+    t.style.background = i===idx ? colors[i] : '#fff';
+    t.style.color = i===idx ? '#fff' : colors[i];
+  });
+}
+
+function showRoomModal(room, count, hostel) {
+  _currentRoom = room;
+  _currentHostel = hostel;
+  document.getElementById('modalRoomTitle').textContent = 'Room ' + room;
+  document.getElementById('modalHostelName').textContent = hostel;
+  var modal = document.getElementById('roomModal');
+  var content = document.getElementById('modalContent');
+  var assignSection = document.getElementById('assignSection');
+  var hostelData = HOSTEL_DATA.find(h => h.name === hostel);
+  var allRooms = hostelData ? (hostelData.g_rooms.concat(hostelData.f_rooms)) : [];
+  var roomObj = allRooms.find(r => r.room === room);
+
+  if (!roomObj || !roomObj.students || roomObj.students.length === 0) {
+    // VACANT room — show assign UI
+    content.innerHTML = '<div style="text-align:center;padding:24px 32px;color:var(--muted)">' +
+      '<div style="font-size:48px;margin-bottom:8px">🏠</div>' +
+      '<p style="font-size:14px;font-weight:700;">This room is currently <span style="color:#22c55e">vacant</span></p>' +
+      '<p style="font-size:12px;">You can assign a student to this room below.</p></div>';
+    assignSection.style.display = 'block';
+    loadStudentsForAssign(hostel);
+  } else {
+    // OCCUPIED room — show students + option to move/unassign
+    content.innerHTML = roomObj.students.map(s =>
+      '<div style="display:flex;gap:14px;padding:14px;background:#f8fafc;border-radius:10px;border:1px solid var(--border);margin-bottom:8px;align-items:center;">' +
+      '<div style="font-size:30px">👤</div>' +
+      '<div style="flex:1"><div style="font-weight:800;font-size:15px">' + s.name + '</div>' +
+      '<div style="font-size:12px;color:var(--muted)">' + s.course + ' · ' + s.year + '</div>' +
+      '<a href="/students/' + s.pk + '/" style="font-size:12px;color:var(--blue);font-weight:700;">View Profile →</a></div>' +
+      '<button onclick="unassignStudent(' + s.pk + ',\'' + s.name.replace(/'/g,"\\'") + '\')" style="background:#fee2e2;color:#dc2626;border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:800;cursor:pointer;">Remove Room</button>' +
+      '</div>'
+    ).join('');
+    assignSection.style.display = 'none';
+  }
+  modal.style.display = 'flex';
+}
+
+function loadStudentsForAssign(hostel) {
+  var sel = document.getElementById('assignStudentSelect');
+  sel.innerHTML = '<option value="">Loading…</option>';
+  fetch(STUDENTS_URL + '?hostel=' + encodeURIComponent(hostel))
+    .then(r => r.json())
+    .then(data => {
+      var unassigned = data.students.filter(s => !s.room || s.room.trim() === '');
+      sel.innerHTML = '<option value="">— Select student —</option>';
+      if (unassigned.length === 0) {
+        sel.innerHTML = '<option value="">No unassigned students in this hostel</option>';
+      } else {
+        unassigned.forEach(s => {
+          sel.innerHTML += '<option value="' + s.pk + '">' + s.name + ' (' + s.course + ')</option>';
+        });
+      }
+    });
+}
+
+function doAssign() {
+  var sel = document.getElementById('assignStudentSelect');
+  var pk = sel.value;
+  if (!pk) { alert('Please select a student.'); return; }
+  var fd = new FormData();
+  fd.append('student_pk', pk);
+  fd.append('room', _currentRoom);
+  fd.append('hostel', _currentHostel);
+  fd.append('csrfmiddlewaretoken', CSRF);
+  fetch(ASSIGN_URL, { method: 'POST', body: fd })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        document.getElementById('roomModal').style.display = 'none';
+        alert('✅ ' + data.student + ' assigned to Room ' + data.room + ' in ' + data.hostel + '.\n\nPage will reload.');
+        location.reload();
+      } else {
+        alert('Error assigning student. Please try again.');
+      }
+    });
+}
+
+function unassignStudent(pk, name) {
+  if (!confirm('Remove room assignment for ' + name + '?')) return;
+  var fd = new FormData();
+  fd.append('student_pk', pk);
+  fd.append('room', '');
+  fd.append('hostel', _currentHostel);
+  fd.append('csrfmiddlewaretoken', CSRF);
+  fetch(ASSIGN_URL, { method: 'POST', body: fd })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        document.getElementById('roomModal').style.display = 'none';
+        alert('✅ Room removed for ' + name + '.');
+        location.reload();
+      }
+    });
+}
+</script>
+{% endblock %}
